@@ -1,3 +1,4 @@
+/* Standard reset stuff so margins/padding don't bite us later */
 html {
   box-sizing: border-box;
 }
@@ -12,6 +13,14 @@ body {
   font-family: Arial, sans-serif;
 }
 
+
+img {
+  max-width: 100%;
+  height: auto;
+  display: block;
+
+}
+
 header {
   background-color: #ffe5d9;
   margin-bottom: 15px;
@@ -20,27 +29,24 @@ header {
   text-align: center;
 }
 
+/* The main container - using flex wrap so things stack naturally on mobile */
 .wrapper {
+  display: flex;
+  flex-wrap: wrap;
   width: 100%;
-  white-space: nowrap;
 }
 
+/* Sidebar and Main content areas - basis values help define when they snap */
 nav {
-  display: inline-block;
-  vertical-align: top;
   background-color: #dbfbdb;
   padding: 10px;
-  height: 500px;
-  width: 20%;
+  flex: 1 1 200px;
 }
 
 main {
-  display: inline-block;
-  vertical-align: top;
   background-color: #e2eafc;
   padding: 20px;
-  width: 80%;
-
+  flex: 3 1 600px;
 }
 
 section {
@@ -61,6 +67,7 @@ article {
 aside {
   background-color: #fffacd;
   padding: 20px;
+  flex: 1 1 200px;
 }
 
 footer {
@@ -77,4 +84,223 @@ footer {
   background: white;
   opacity: 0.01;
   font-size: 0;
+}
+
+/* 
+   These are the "state holders" for our No-JS logic. 
+   We keep them at the top of the DOM so we can use sibling selectors (~) 
+   to control everything below them.
+*/
+.logic-radio {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+.controls-ui {
+  margin-bottom: 20px;
+  padding: 15px;
+  background: #f0f0f0;
+  border-radius: 8px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.control-row {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 5px;
+}
+
+.control-row span {
+  font-weight: bold;
+  margin-right: 10px;
+  min-width: 60px;
+}
+
+.btn {
+  display: inline-block;
+  padding: 5px 12px;
+  cursor: pointer;
+  background: #fff;
+  border: 1px solid #ccc;
+  border-radius: 4px;
+  font-size: 0.9rem;
+  user-select: none;
+}
+
+.btn:hover {
+  background: #e0e0e0;
+}
+
+/* Highlight Active Filter Buttons */
+#logic-filter-all:checked~.controls-ui label[for="logic-filter-all"],
+#logic-filter-completed:checked~.controls-ui label[for="logic-filter-completed"],
+#logic-filter-pending:checked~.controls-ui label[for="logic-filter-pending"],
+#logic-sort-default:checked~.controls-ui label[for="logic-sort-default"],
+#logic-sort-completed:checked~.controls-ui label[for="logic-sort-completed"],
+#logic-sort-pending:checked~.controls-ui label[for="logic-sort-pending"],
+#logic-limit-all:checked~.controls-ui label[for="logic-limit-all"],
+#logic-limit-5:checked~.controls-ui label[for="logic-limit-5"],
+#logic-limit-10:checked~.controls-ui label[for="logic-limit-10"],
+#logic-check-all:checked~.controls-ui label[for="logic-check-all"],
+#logic-uncheck-all:checked~.controls-ui label[for="logic-uncheck-all"],
+#logic-action-none:checked~.controls-ui label[for="logic-action-none"] {
+  background: #007bff;
+  color: white;
+  border-color: #0056b3;
+}
+
+/* 
+   The magic :has() selector! 
+   If a specific radio is checked, we hide the LIs that don't match the criteria.
+*/
+/* --- Filtering Logic (:has) --- */
+
+#logic-filter-completed:checked~.todo-list li:has(.native-cb:not(:checked)) {
+  display: none;
+}
+
+#logic-filter-pending:checked~.todo-list li:has(.native-cb:checked) {
+  display: none;
+}
+
+/* 
+   We can also re-order things visually without touching the DOM.
+   Super handy for "Completed First" type logic.
+*/
+/* --- Sorting Logic (Flexbox Order) --- */
+.todo-list {
+  list-style: none;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+/* Sort: Completed First */
+#logic-sort-completed:checked~.todo-list li:has(.native-cb:checked) {
+  order: -1;
+}
+
+/* Sort: Pending First */
+#logic-sort-pending:checked~.todo-list li:has(.native-cb:not(:checked)) {
+  order: -1;
+}
+
+/* 
+   Doing limits in CSS is a bit tricky with :nth-child.
+   It mostly works for simple "show first X" scenarios.
+*/
+/* --- Limiting Logic --- */
+
+/* Basic Limits */
+#logic-limit-5:checked~.todo-list li:nth-child(n+6) {
+  display: none;
+}
+
+#logic-limit-10:checked~.todo-list li:nth-child(n+11) {
+  display: none;
+}
+
+/* Filter + Limit Combinations */
+#logic-filter-completed:checked~#logic-limit-5:checked~.todo-list li:has(.native-cb:checked):nth-child(n+6 of li:has(.native-cb:checked)) {
+  display: none;
+}
+
+#logic-filter-pending:checked~#logic-limit-5:checked~.todo-list li:has(.native-cb:not(:checked)):nth-child(n+6 of li:has(.native-cb:not(:checked))) {
+  display: none;
+}
+
+#logic-filter-completed:checked~#logic-limit-10:checked~.todo-list li:has(.native-cb:checked):nth-child(n+11 of li:has(.native-cb:checked)) {
+  display: none;
+}
+
+#logic-filter-pending:checked~#logic-limit-10:checked~.todo-list li:has(.native-cb:not(:checked)):nth-child(n+11 of li:has(.native-cb:not(:checked))) {
+  display: none;
+}
+
+
+/* --- Checkbox Styling --- */
+.todo-label {
+  display: flex;
+  align-items: center;
+  cursor: pointer;
+  padding: 5px 0;
+  width: 100%;
+}
+
+.native-cb {
+  opacity: 0;
+  position: absolute;
+  width: 0;
+  height: 0;
+}
+
+.custom-cb {
+  width: 18px;
+  height: 18px;
+  border: 2px solid #555;
+  border-radius: 4px;
+  margin-right: 10px;
+  position: relative;
+  display: inline-block;
+  background: white;
+  flex-shrink: 0;
+}
+
+.native-cb:checked+.custom-cb {
+  background: #007bff;
+  border-color: #007bff;
+}
+
+.native-cb:checked+.custom-cb::after {
+  content: '✓';
+  color: white;
+  position: absolute;
+  left: 3px;
+  top: -2px;
+  font-size: 14px;
+}
+
+/* 
+   Force all checkboxes to look "checked" or "unchecked" visually.
+   Note: This doesn't change the actual input state, just the UI.
+*/
+
+
+#logic-check-all:checked~.todo-list li .native-cb+.custom-cb {
+  background: #007bff !important;
+  border-color: #007bff !important;
+}
+
+#logic-check-all:checked~.todo-list li .native-cb+.custom-cb::after {
+  content: '✓';
+  color: white;
+  position: absolute;
+  left: 3px;
+  top: -2px;
+  font-size: 14px;
+  display: block;
+}
+
+
+#logic-uncheck-all:checked~.todo-list li .native-cb+.custom-cb {
+  background: white !important;
+  border-color: #555 !important;
+}
+
+#logic-uncheck-all:checked~.todo-list li .native-cb+.custom-cb::after {
+  display: none !important;
+}
+
+.filter-controls {
+  display: none;
 }
